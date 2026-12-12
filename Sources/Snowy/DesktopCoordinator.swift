@@ -162,6 +162,10 @@ final class DesktopCoordinator {
     }
 
     private func installObservers() {
+        DesktopSnowballs.shared.surfaces = { [weak self] point in
+            self?.displays.first { $0.panel.frame.contains(point) }?
+                .renderer.simulation.drifts.map { $0.surface } ?? []
+        }
         DesktopSnowballs.shared.start()
         let notifications = NotificationCenter.default
         observe(notifications, .snowyTuningChanged) { [weak self] in self?.updateState() }

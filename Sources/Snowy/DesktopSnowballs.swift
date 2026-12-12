@@ -1,4 +1,5 @@
 import AppKit
+import SnowCore
 
 /// Snowballs and snowmen on the desktop itself. Hold Option to roll a ball at the pointer,
 /// let go to drop or throw it. The overlay never takes clicks.
@@ -8,6 +9,8 @@ final class DesktopSnowballs {
     private var panel: NSPanel?
     private var timer: Timer?
     private var frame = 0
+    /// The surfaces that hold snow on the display containing a point, in its top-left coordinates.
+    var surfaces: ((CGPoint) -> [Surface])?
 
     func start() {
         guard timer == nil else { return }
@@ -21,35 +24,17 @@ final class DesktopSnowballs {
         let holding = NSEvent.modifierFlags.intersection(.deviceIndependentFlagsMask) == .option
         if holding || panel != nil,
            let screen = NSScreen.screens.first(where: { $0.frame.contains(mouse) }) {
-            let area = screen.visibleFrame
+            let area = screen.frame
             if panel == nil || (holding && panel?.frame != area) { open(area) }
         }
         guard let panel, let view = panel.contentView as? SnowballView else { return }
         let point = CGPoint(x: mouse.x - panel.frame.minX, y: mouse.y - panel.frame.minY)
-        if frame % 10 == 0 { view.update(windows: windowRects(relativeTo: panel.frame.origin)) }
+        if frame % 10 == 0 { view.update(platforms: surfaces?(CGPoint(x: panel.frame.midX, y: panel.frame.midY)) ?? []) }
         frame += 1
         view.step(pointer: point, holding: holding, dt: 1.0 / 60)
         if view.isEmpty {
             panel.orderOut(nil)
             self.panel = nil
-        }
-    }
-
-    /// Windows and widgets, front to back, in the overlay's coordinates.
-    private func windowRects(relativeTo origin: CGPoint) -> [CGRect] {
-        guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
-                                                    kCGNullWindowID) as? [[String: Any]],
-              let primary = NSScreen.screens.first?.frame.height else { return [] }
-        return list.compactMap { info -> CGRect? in
-            let layer = info[kCGWindowLayer as String] as? Int ?? 1
-            let widget = info[kCGWindowOwnerName as String] as? String == "Notification Center"
-            guard layer == 0 || (widget && layer < 0),
-                  (info[kCGWindowAlpha as String] as? Double ?? 0) > 0.1,
-                  let value = info[kCGWindowBounds as String] as? NSDictionary,
-                  let bounds = CGRect(dictionaryRepresentation: value),
-                  bounds.width >= 80, bounds.height >= 60, bounds.height < primary * 0.98 else { return nil }
-            return CGRect(x: bounds.minX - origin.x, y: primary - bounds.maxY - origin.y,
-                          width: bounds.width, height: bounds.height)
         }
     }
 
@@ -83,11 +68,11 @@ private struct Ball {
 private final class SnowballView: NSView {
     private var balls: [Ball] = []
     private var held: Ball?
-    private var windows: [CGRect] = []
+    private var platforms: [Surface] = []
 
-    func update(windows next: [CGRect]) {
-        guard next != windows else { return }
-        windows = next
+    func update(platforms next: [Surface]) {
+        guard next != platforms else { return }
+        platforms = next
         // A window moved or closed: let resting balls settle again.
         for i in balls.indices { balls[i].resting = false }
     }
@@ -136,13 +121,13 @@ private final class SnowballView: NSView {
                     floor = max(floor, other.position.y + (other.radius + ball.radius) * 0.85)
                 }
             }
-            // Land on a window top only when falling onto it, and only where it is visible.
+            // Land on the Dock, a window or a widget only when falling onto its visible top.
             let previousBottom = ball.position.y - ball.velocity.dy * dt - ball.radius
-            for (index, window) in windows.enumerated()
-                where ball.position.x >= window.minX && ball.position.x <= window.maxX
-                && previousBottom >= window.maxY - 2
-                && !windows[..<index].contains(where: { $0.contains(CGPoint(x: ball.position.x, y: window.maxY - 1)) }) {
-                floor = max(floor, window.maxY + ball.radius)
+            for surface in platforms {
+                let localX = Float(ball.position.x) - surface.x
+                guard localX >= 0, localX <= surface.width, surface.isExposed(at: localX) else { continue }
+                let top = bounds.height - CGFloat(surface.baseY(at: localX))
+                if previousBottom >= top - 2 { floor = max(floor, top + ball.radius) }
             }
             if ball.position.y <= floor, ball.velocity.dy <= 0 {
                 ball.position.y = floor
