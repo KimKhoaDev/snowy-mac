@@ -1,0 +1,34 @@
+name: Auto release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Prepare Metal toolchain
+        run: |
+          if ! xcrun -sdk macosx metal --version >/dev/null 2>&1; then
+            xcodebuild -downloadComponent MetalToolchain
+          fi
+      - name: Test
+        run: swift test
+      - name: Build universal app
+        run: ./scripts/build-app.sh
+      - name: Package
+        run: ./scripts/package-release.sh --skip-build
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-$GITHUB_RUN_NUMBER" build/releases/*.dmg build/releases/*.zip build/releases/*.sha256 \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title "Snowy universal build $GITHUB_RUN_NUMBER" \
+            --notes "Universal (Intel and Apple Silicon) build. Not notarized: allow it under System Settings > Privacy & Security."
