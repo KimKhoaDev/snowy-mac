@@ -16,7 +16,7 @@ When a compatible release is available, an **Update** banner appears in the snow
 
 ## Intel and Hackintosh (this fork)
 
-`./scripts/build-app.sh` now builds a universal app (arm64 and x86_64). It needs macOS 14 or later and working Metal graphics acceleration. On Intel, Snowy renders at 1x and uses the default GPU. Automatic update checks are off.
+`./scripts/build-app.sh` now builds a universal app (arm64 and x86_64). It needs macOS 14 or later and working Metal graphics acceleration. Hold Option to roll and throw snowballs. On Intel, Snowy uses the default GPU. Automatic update checks are off.
 
 ## Let it snow
 

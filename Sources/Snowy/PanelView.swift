@@ -112,13 +112,9 @@ private struct PanelHomePage: View {
                     }
                 }
 
-                PanelModule(title: "Play") {
-                    Button("Snowball fight & snowman builder") {
-                        model.onClose?()
-                        SnowPlay.shared.start()
-                    }
-                    .frame(maxWidth: .infinity)
-                }
+                Text("Hold Option to roll a snowball. Let go to throw. Stack big ones for a snowman.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
 
                 PanelModule(title: "Feel") {
                     TuningControls()

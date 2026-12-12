@@ -192,7 +192,8 @@ public final class SnowSimulation {
             sweep(from: cursor, to: cursor, dt: dt)
         }
         if looseRevision != looseSnow.revision { meshDirty = true; interactionDirty = true }
-        if meshDirty && (geometryAge >= 0.1 || interactionDirty) { rebuildMesh() }
+        if geometryAge >= 1.0 / 30 && !drifts.isEmpty { meshDirty = true }
+        if meshDirty && (geometryAge >= 1.0 / 30 || interactionDirty) { rebuildMesh() }
     }
 
 }

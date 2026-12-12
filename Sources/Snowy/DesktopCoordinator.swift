@@ -162,6 +162,7 @@ final class DesktopCoordinator {
     }
 
     private func installObservers() {
+        DesktopSnowballs.shared.start()
         let notifications = NotificationCenter.default
         observe(notifications, .snowyTuningChanged) { [weak self] in self?.updateState() }
         let workspace = NSWorkspace.shared.notificationCenter
