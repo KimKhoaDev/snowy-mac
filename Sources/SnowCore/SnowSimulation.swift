@@ -17,6 +17,9 @@ public final class SnowSimulation {
         didSet { if wind != oldValue { cornerWindDirty = true } }
     }
     public var tool: SnowTool = .glove
+    /// User settings for mitten and shovel.
+    public var toolScale: Float = 1
+    public var toolStrength: Float = 1
 
     // Shared only by SnowCore implementation extensions; none of this state is public.
     var random: RandomSource

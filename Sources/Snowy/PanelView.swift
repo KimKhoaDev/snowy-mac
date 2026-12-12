@@ -54,6 +54,9 @@ private struct PanelHomePage: View {
     var settings: DecorationSettings
     @State private var snowfallBounce = 0
     @State private var toolWiggle = 0
+    @AppStorage("smoothMotion") private var smoothMotion = true
+    @AppStorage("toolScale") private var toolScale = 1.0
+    @AppStorage("toolStrength") private var toolStrength = 1.4
 
     var body: some View {
         VStack(spacing: 10) {
@@ -108,6 +111,22 @@ private struct PanelHomePage: View {
                                 ToolIcon(tool: tool, wiggle: model.tool == tool ? toolWiggle : 0)
                             }
                         }
+                    }
+                }
+
+                PanelModule(title: "Feel") {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Toggle("Smooth motion (60 fps)", isOn: $smoothMotion)
+                        Text("Tool size")
+                        Slider(value: $toolScale, in: 0.5...2)
+                            .accessibilityLabel("Tool size")
+                        Text("Mitten strength")
+                        Slider(value: $toolStrength, in: 0.5...2.5)
+                            .accessibilityLabel("Mitten strength")
+                    }
+                    .font(.system(size: 12))
+                    .onChange(of: [smoothMotion ? 1 : 0, toolScale, toolStrength]) {
+                        NotificationCenter.default.post(name: .snowyTuningChanged, object: nil)
                     }
                 }
 
@@ -584,4 +603,8 @@ struct WindDial: View {
         .animation(.spring(duration: 0.35, bounce: 0.35), value: wind)
         .accessibilityHidden(true)
     }
+}
+
+extension Notification.Name {
+    static let snowyTuningChanged = Notification.Name("snowyTuningChanged")
 }

@@ -163,6 +163,7 @@ final class DesktopCoordinator {
 
     private func installObservers() {
         let notifications = NotificationCenter.default
+        observe(notifications, .snowyTuningChanged) { [weak self] in self?.updateState() }
         let workspace = NSWorkspace.shared.notificationCenter
         observe(notifications, .NSProcessInfoPowerStateDidChange) { [weak self] in self?.refreshPolicy() }
         observe(notifications, ProcessInfo.thermalStateDidChangeNotification) { [weak self] in self?.refreshPolicy() }
@@ -387,7 +388,16 @@ final class DesktopCoordinator {
             let scale = min(display.nativeScale, min(CGFloat(policy.renderScale), pixelBudgetScale))
             // Full-display transparent Finder/widget containers can mark a desktop panel occluded.
             // Use explicit scene/lifecycle gates; that bounding-box signal is not reliable here.
-            display.renderer.apply(policy: policy, scale: scale, paused: !showSnow)
+            let defaults = UserDefaults.standard
+            var active = policy
+            // 60 fps only when the system is not saving power or running hot.
+            if defaults.object(forKey: "smoothMotion") as? Bool ?? true, active.framesPerSecond == 30 {
+                active.framesPerSecond = 60
+            }
+            display.renderer.simulation.toolScale = defaults.object(forKey: "toolScale") as? Float
+                ?? Float(defaults.object(forKey: "toolScale") as? Double ?? 1)
+            display.renderer.simulation.toolStrength = Float(defaults.object(forKey: "toolStrength") as? Double ?? 1.4)
+            display.renderer.apply(policy: active, scale: scale, paused: !showSnow)
             display.renderer.spotlightOverlay.apply(show: showSnow, scale: scale)
         }
         if desktopAvailable && (running || editorVisible || followsObjects) && !displays.isEmpty {

@@ -7,8 +7,8 @@ extension SnowSimulation {
         let travel = hypot(delta.x, delta.y)
         let hard = tool == .shovel
         guard hard || travel > 0.01 else { return }
-        let radius = tool.radius
-        let strength: Float = hard ? 1 : min(0.7, travel / (radius * 1.2))
+        let radius = tool.radius * max(0.5, min(2, toolScale))
+        let strength: Float = hard ? 1 : min(1, travel / (radius * 1.2) * max(0.5, min(2.5, toolStrength)))
         for drift in drifts {
             guard max(start.x, end.x) + radius >= drift.surface.x,
                   min(start.x, end.x) - radius <= drift.surface.x + drift.surface.width,
