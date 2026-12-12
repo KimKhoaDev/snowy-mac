@@ -7,6 +7,7 @@ final class DesktopSnowballs {
     static let shared = DesktopSnowballs()
     private var panel: NSPanel?
     private var timer: Timer?
+    private var frame = 0
 
     func start() {
         guard timer == nil else { return }
@@ -25,6 +26,8 @@ final class DesktopSnowballs {
         }
         guard let panel, let view = panel.contentView as? SnowballView else { return }
         let point = CGPoint(x: mouse.x - panel.frame.minX, y: mouse.y - panel.frame.minY)
+        if frame % 10 == 0 { view.update(windows: windowRects(relativeTo: panel.frame.origin)) }
+        frame += 1
         view.step(pointer: point, holding: holding, dt: 1.0 / 60)
         if view.isEmpty {
             panel.orderOut(nil)
@@ -32,7 +35,26 @@ final class DesktopSnowballs {
         }
     }
 
+    /// Windows and widgets, front to back, in the overlay's coordinates.
+    private func windowRects(relativeTo origin: CGPoint) -> [CGRect] {
+        guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
+                                                    kCGNullWindowID) as? [[String: Any]],
+              let primary = NSScreen.screens.first?.frame.height else { return [] }
+        return list.compactMap { info -> CGRect? in
+            let layer = info[kCGWindowLayer as String] as? Int ?? 1
+            let widget = info[kCGWindowOwnerName as String] as? String == "Notification Center"
+            guard layer == 0 || (widget && layer < 0),
+                  (info[kCGWindowAlpha as String] as? Double ?? 0) > 0.1,
+                  let value = info[kCGWindowBounds as String] as? NSDictionary,
+                  let bounds = CGRect(dictionaryRepresentation: value),
+                  bounds.width >= 80, bounds.height >= 60, bounds.height < primary * 0.98 else { return nil }
+            return CGRect(x: bounds.minX - origin.x, y: primary - bounds.maxY - origin.y,
+                          width: bounds.width, height: bounds.height)
+        }
+    }
+
     private func open(_ area: CGRect) {
+        frame = 0
         panel?.orderOut(nil)
         let window = NSPanel(contentRect: area, styleMask: [.borderless, .nonactivatingPanel],
                              backing: .buffered, defer: false)
@@ -61,6 +83,14 @@ private struct Ball {
 private final class SnowballView: NSView {
     private var balls: [Ball] = []
     private var held: Ball?
+    private var windows: [CGRect] = []
+
+    func update(windows next: [CGRect]) {
+        guard next != windows else { return }
+        windows = next
+        // A window moved or closed: let resting balls settle again.
+        for i in balls.indices { balls[i].resting = false }
+    }
 
     var isEmpty: Bool { balls.isEmpty && held == nil }
 
@@ -105,6 +135,14 @@ private final class SnowballView: NSView {
                    ball.position.y >= other.position.y {
                     floor = max(floor, other.position.y + (other.radius + ball.radius) * 0.85)
                 }
+            }
+            // Land on a window top only when falling onto it, and only where it is visible.
+            let previousBottom = ball.position.y - ball.velocity.dy * dt - ball.radius
+            for (index, window) in windows.enumerated()
+                where ball.position.x >= window.minX && ball.position.x <= window.maxX
+                && previousBottom >= window.maxY - 2
+                && !windows[..<index].contains(where: { $0.contains(CGPoint(x: ball.position.x, y: window.maxY - 1)) }) {
+                floor = max(floor, window.maxY + ball.radius)
             }
             if ball.position.y <= floor, ball.velocity.dy <= 0 {
                 ball.position.y = floor
