@@ -64,6 +64,7 @@ final class MetalRenderer: NSObject, MTKViewDelegate {
     var beforeFrame: ((TimeInterval, SIMD2<Float>?) -> Void)?
     var cursorPosition: (() -> SIMD2<Float>)?
     var onFailure: (() -> Void)?
+    var flakeSize: Float = 1
     private let context: MetalContext
     private let menuInset: Float
     private let inFlight = DispatchSemaphore(value: 2)
@@ -154,7 +155,7 @@ final class MetalRenderer: NSObject, MTKViewDelegate {
         let particles = slot.particles.contents().bindMemory(to: ParticleInstance.self,
                                                             capacity: max(1, count))
         var offset = 0
-        for particle in simulation.flakes { particles[offset] = ParticleInstance(particle); offset += 1 }
+        for particle in simulation.flakes { var instance = ParticleInstance(particle); instance.radius *= flakeSize; particles[offset] = instance; offset += 1 }
         if count > 0, slot.particles.storageMode == .managed {
             slot.particles.didModifyRange(0..<(count * MemoryLayout<ParticleInstance>.stride))
         }

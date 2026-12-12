@@ -55,8 +55,6 @@ private struct PanelHomePage: View {
     @State private var snowfallBounce = 0
     @State private var toolWiggle = 0
     @AppStorage("smoothMotion") private var smoothMotion = true
-    @AppStorage("toolScale") private var toolScale = 1.0
-    @AppStorage("toolStrength") private var toolStrength = 1.4
 
     var body: some View {
         VStack(spacing: 10) {
@@ -115,19 +113,7 @@ private struct PanelHomePage: View {
                 }
 
                 PanelModule(title: "Feel") {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Toggle("Smooth motion (60 fps)", isOn: $smoothMotion)
-                        Text("Tool size")
-                        Slider(value: $toolScale, in: 0.5...2)
-                            .accessibilityLabel("Tool size")
-                        Text("Mitten strength")
-                        Slider(value: $toolStrength, in: 0.5...2.5)
-                            .accessibilityLabel("Mitten strength")
-                    }
-                    .font(.system(size: 12))
-                    .onChange(of: [smoothMotion ? 1 : 0, toolScale, toolStrength]) {
-                        NotificationCenter.default.post(name: .snowyTuningChanged, object: nil)
-                    }
+                    TuningControls()
                 }
 
                 PanelModule {
@@ -607,4 +593,56 @@ struct WindDial: View {
 
 extension Notification.Name {
     static let snowyTuningChanged = Notification.Name("snowyTuningChanged")
+}
+
+private struct TuningControls: View {
+    @AppStorage("smoothMotion") private var smoothMotion = true
+    @AppStorage("toolScale") private var toolScale = 1.0
+    @AppStorage("toolStrength") private var toolStrength = 1.0
+    @AppStorage("shovelScale") private var shovelScale = 1.0
+    @AppStorage("fallSpeed") private var fallSpeed = 1.0
+    @AppStorage("flakeAmount") private var flakeAmount = 1.0
+    @AppStorage("flakeSize") private var flakeSize = 1.0
+    @AppStorage("pileSpeed") private var pileSpeed = 1.0
+    @AppStorage("gustStrength") private var gustStrength = 1.0
+    @AppStorage("snowOpacity") private var snowOpacity = 1.0
+    @State private var expanded = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Toggle("Smooth motion (60 fps)", isOn: $smoothMotion)
+            DisclosureGroup("More settings", isExpanded: $expanded) {
+                VStack(alignment: .leading, spacing: 2) {
+                    row("Mitten size", $toolScale, 0.5...2)
+                    row("Mitten strength", $toolStrength, 0.5...2.5)
+                    row("Shovel size", $shovelScale, 0.5...2)
+                    row("Fall speed", $fallSpeed, 0.25...2)
+                    row("Flake amount", $flakeAmount, 0.1...1)
+                    row("Flake size", $flakeSize, 0.5...2.5)
+                    row("Piling speed", $pileSpeed, 0...4)
+                    row("Gusts", $gustStrength, 0...4)
+                    row("Snow opacity", $snowOpacity, 0.2...1)
+                    Button("Reset to defaults", action: reset)
+                }
+            }
+        }
+        .font(.system(size: 12))
+        .onChange(of: [smoothMotion ? 1 : 0, toolScale, toolStrength, shovelScale, fallSpeed,
+                       flakeAmount, flakeSize, pileSpeed, gustStrength, snowOpacity]) {
+            NotificationCenter.default.post(name: .snowyTuningChanged, object: nil)
+        }
+    }
+
+    private func row(_ title: String, _ value: Binding<Double>, _ range: ClosedRange<Double>) -> some View {
+        HStack {
+            Text(title).frame(width: 100, alignment: .leading)
+            Slider(value: value, in: range).accessibilityLabel(title)
+        }
+    }
+
+    private func reset() {
+        smoothMotion = true
+        toolScale = 1; toolStrength = 1; shovelScale = 1; fallSpeed = 1
+        flakeAmount = 1; flakeSize = 1; pileSpeed = 1; gustStrength = 1; snowOpacity = 1
+    }
 }

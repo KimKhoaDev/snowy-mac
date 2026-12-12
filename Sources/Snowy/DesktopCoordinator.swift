@@ -394,9 +394,17 @@ final class DesktopCoordinator {
             if defaults.object(forKey: "smoothMotion") as? Bool ?? true, active.framesPerSecond == 30 {
                 active.framesPerSecond = 60
             }
-            display.renderer.simulation.toolScale = defaults.object(forKey: "toolScale") as? Float
-                ?? Float(defaults.object(forKey: "toolScale") as? Double ?? 1)
-            display.renderer.simulation.toolStrength = Float(defaults.object(forKey: "toolStrength") as? Double ?? 1.4)
+            func value(_ key: String) -> Float { Float(defaults.object(forKey: key) as? Double ?? 1) }
+            let simulation = display.renderer.simulation
+            simulation.toolScale = value("toolScale")
+            simulation.toolStrength = value("toolStrength")
+            simulation.shovelScale = value("shovelScale")
+            simulation.fallSpeed = value("fallSpeed")
+            simulation.flakeAmount = value("flakeAmount")
+            simulation.pileSpeed = value("pileSpeed")
+            simulation.gustStrength = value("gustStrength")
+            display.renderer.flakeSize = value("flakeSize")
+            display.renderer.view.alphaValue = CGFloat(value("snowOpacity"))
             display.renderer.apply(policy: active, scale: scale, paused: !showSnow)
             display.renderer.spotlightOverlay.apply(show: showSnow, scale: scale)
         }

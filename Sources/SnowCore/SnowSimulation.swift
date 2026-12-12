@@ -20,6 +20,11 @@ public final class SnowSimulation {
     /// User settings for mitten and shovel.
     public var toolScale: Float = 1
     public var toolStrength: Float = 1
+    public var shovelScale: Float = 1
+    public var fallSpeed: Float = 1
+    public var flakeAmount: Float = 1
+    public var pileSpeed: Float = 1
+    public var gustStrength: Float = 1
 
     // Shared only by SnowCore implementation extensions; none of this state is public.
     var random: RandomSource
@@ -151,18 +156,18 @@ public final class SnowSimulation {
             previousCursor = cursor
         } else { previousCursor = nil }
 
-        for drift in drifts { drift.accumulate(dt: dt, intensity: snowfall.density) }
+        for drift in drifts { drift.accumulate(dt: dt, intensity: snowfall.density * pileSpeed) }
         if settleAge >= 0.1 {
             for drift in drifts { drift.settle() }
             settleAge = 0
             meshDirty = true
         }
         let desired = reducedMotion ? 0 : min(budget.flakes,
-            Int(Float(budget.flakes) * min(1, snowfall.density / Snowfall.flurry.density) * max(0, min(1, particleScale))))
+            Int(Float(budget.flakes) * min(1, snowfall.density / Snowfall.flurry.density) * max(0, min(1, particleScale)) * max(0, min(1, flakeAmount))))
         if flakes.count > desired { flakes.removeLast(flakes.count - desired) }
         while flakes.count < desired { flakes.append(newFlake(scattered: true)) }
 
-        let wind = sin(elapsed * 0.23) * 7 + sin(elapsed * 0.071) * 5
+        let wind = (sin(elapsed * 0.23) * 7 + sin(elapsed * 0.071) * 5) * gustStrength
         for i in flakes.indices {
             var particle = flakes[i]
             particle.phase += dt * 0.8
@@ -170,7 +175,7 @@ public final class SnowSimulation {
             let gust = SIMD2(wind + sin(particle.phase) * 9 + self.wind.velocity.x,
                              self.wind.velocity.y * 0.35)
             particle.velocity += gust
-            let deposited = advanceParticle(&particle, dt: dt, recycleOnContact: true)
+            let deposited = advanceParticle(&particle, dt: dt * fallSpeed, recycleOnContact: true)
             particle.velocity -= gust
             if deposited || particle.position.y > size.y + 8 || particle.position.y < -40 {
                 particle = newFlake(scattered: false)
