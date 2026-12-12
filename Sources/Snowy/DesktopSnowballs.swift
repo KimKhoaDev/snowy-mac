@@ -177,7 +177,8 @@ private final class SnowballView: NSView {
             circle(p.x, p.y, r, NSColor(red: 0.84, green: 0.89, blue: 0.96, alpha: 1))
             circle(p.x - r * 0.08, p.y + r * 0.1, r * 0.86, NSColor(white: 0.98, alpha: 1))
             // The top ball of a stack becomes the head.
-            let stacked = ball.resting && r >= 16 && p.y > r + 4
+            let stacked = ball.resting && r >= 16 && balls.contains { $0.position.y < p.y - 4
+                && $0.radius >= 16 && abs($0.position.x - p.x) < $0.radius }
             let covered = balls.contains { $0.position.y > p.y + 4 && $0.radius >= 16
                 && abs($0.position.x - p.x) < r }
             if stacked && !covered {
