@@ -14,6 +14,10 @@ Requires **macOS 14 or later**. The current download is for Apple Silicon. Intel
 
 When a compatible release is available, an **Update** banner appears in the snowflake panel. Click it to download, install, and reopen Snowy. To upgrade from 0.9.1 or earlier, quit Snowy and replace it in Applications using the DMG once.
 
+## Intel and Hackintosh (this fork)
+
+`./scripts/build-app.sh` now builds a universal app (arm64 and x86_64). It needs macOS 14 or later and working Metal graphics acceleration. On Intel, Snowy renders at 1x and uses the default GPU. Automatic update checks are off.
+
 ## Let it snow
 
 Snowy lives entirely in your menu bar. Click the snowflake to open its panel:

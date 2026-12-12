@@ -10,9 +10,15 @@ final class MetalContext {
     let flakePipeline: MTLRenderPipelineState
 
     init() throws {
+        #if arch(x86_64)
+        // Hackintosh iGPUs are often headless: use the GPU that macOS picks for display.
+        let preferred = MTLCreateSystemDefaultDevice()
+        #else
         // Avoid waking a discrete GPU just to draw desktop decoration.
-        guard let device = MTLCopyAllDevices().first(where: { $0.isLowPower && !$0.isRemovable })
-                ?? MTLCreateSystemDefaultDevice(),
+        let preferred = MTLCopyAllDevices().first(where: { $0.isLowPower && !$0.isRemovable })
+                ?? MTLCreateSystemDefaultDevice()
+        #endif
+        guard let device = preferred,
               let queue = device.makeCommandQueue() else { throw RendererError.unavailable }
         self.device = device
         self.queue = queue

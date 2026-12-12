@@ -27,7 +27,11 @@ public struct RenderPolicy: Equatable, Sendable {
         suspended = thermalLevel >= 3
         framesPerSecond = thermalLevel >= 2 ? 15 : (lowPower ? 20 : 30)
         particleScale = thermalLevel >= 2 ? 0.35 : (lowPower ? 0.55 : 1)
+        #if arch(x86_64)
+        renderScale = 1 // Fewer pixels for older Intel GPUs.
+        #else
         renderScale = lowPower || thermalLevel >= 2 ? 1 : 1.5
+        #endif
         if reducedMotion {
             framesPerSecond = 15
             particleScale = 0

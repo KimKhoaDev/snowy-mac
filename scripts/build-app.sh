@@ -29,8 +29,13 @@ if [[ -e "$app_dir" || -L "$app_dir" ]]; then
     exit 1
   fi
 fi
-swift build -c release --product Snowy
-binary_dir="$(swift build -c release --show-bin-path)"
+# Universal build: Apple Silicon plus Intel (including Hackintosh).
+binaries=()
+for arch in arm64 x86_64; do
+  triple="$arch-apple-macosx14.0"
+  swift build -c release --product Snowy --triple "$triple"
+  binaries+=("$(swift build -c release --triple "$triple" --show-bin-path)/Snowy")
+done
 sparkle_artifact="$project_root/.build/artifacts/sparkle/Sparkle"
 sparkle_framework="$sparkle_artifact/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework"
 if [[ ! -L "$sparkle_framework/Versions/Current" || ! -x "$sparkle_framework/Sparkle" || ! -f "$sparkle_artifact/LICENSE" ]]; then
@@ -43,13 +48,13 @@ trap 'rm -rf "$staging_dir"' EXIT
 staged_app="$staging_dir/Snowy.app"
 mkdir -p "$staged_app/Contents/MacOS" "$staged_app/Contents/Resources" "$staged_app/Contents/Frameworks"
 staged_binary="$staged_app/Contents/MacOS/Snowy"
-cp "$binary_dir/Snowy" "$staged_binary"
+lipo -create "${binaries[@]}" -output "$staged_binary"
 cp "$project_root/App/Info.plist" "$staged_app/Contents/Info.plist"
 # Keep Sparkle's versioned symlinks and its signed updater helpers intact.
 ditto "$sparkle_framework" "$staged_app/Contents/Frameworks/Sparkle.framework"
 cp "$sparkle_artifact/LICENSE" "$staged_app/Contents/Resources/Sparkle-LICENSE.txt"
 # SwiftPM can add developer-toolchain paths for its own build products.
-runtime_paths="$(otool -l "$staged_binary" | awk '/cmd LC_RPATH$/ { getline; getline; sub(/^[[:space:]]*path /, ""); sub(/ \(offset [0-9]+\)$/, ""); print }')"
+runtime_paths="$(otool -l "$staged_binary" | awk '/cmd LC_RPATH$/ { getline; getline; sub(/^[[:space:]]*path /, ""); sub(/ \(offset [0-9]+\)$/, ""); print }' | sort -u)"
 while IFS= read -r runtime_path; do
   case "$runtime_path" in
     ''|/usr/lib/swift|@executable_path/../Frameworks) ;;
