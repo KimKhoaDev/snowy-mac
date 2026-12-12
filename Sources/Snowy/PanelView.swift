@@ -112,6 +112,14 @@ private struct PanelHomePage: View {
                     }
                 }
 
+                PanelModule(title: "Play") {
+                    Button("Snowball fight & snowman builder") {
+                        model.onClose?()
+                        SnowPlay.shared.start()
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+
                 PanelModule(title: "Feel") {
                     TuningControls()
                 }
